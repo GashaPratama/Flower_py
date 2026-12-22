@@ -10,6 +10,38 @@
   const burstCanvas = document.getElementById("burst-canvas");
   const bouquetCanvas = document.getElementById("bouquet-canvas");
   const orbitHint = document.getElementById("orbit-hint");
+  const audio = document.getElementById('bg-music');
+  const toggleBtn = document.getElementById('music-toggle');
+
+  async function startMusic() {
+    if (!audio) return;
+    try {
+      audio.volume = 0;
+      await audio.play();
+      if (toggleBtn) toggleBtn.textContent = "♪";
+      // Fade-in volume pelan ke 0.45
+      let v = 0;
+      const fade = setInterval(() => {
+        v = Math.min(0.45, v + 0.05);
+        audio.volume = v;
+        if (v >= 0.45) clearInterval(fade);
+      }, 120);
+    } catch (err) {
+      console.warn("Audio blocked until user gesture:", err);
+    }
+  }
+
+  if (toggleBtn && audio) {
+    toggleBtn.addEventListener("click", () => {
+      if (audio.paused) {
+        audio.play();
+        toggleBtn.textContent = "♪";
+      } else {
+        audio.pause();
+        toggleBtn.textContent = "✕";
+      }
+    });
+  }
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let isTransitioning = false;
@@ -183,6 +215,7 @@
     if (isTransitioning) return;
     isTransitioning = true;
     envelopeBtn.disabled = true;
+    startMusic();
 
     const rect = envelopeBtn.getBoundingClientRect();
     const cx = rect.left + rect.width * 0.5;
