@@ -13,28 +13,41 @@
   const audio = document.getElementById('bg-music');
   const toggleBtn = document.getElementById('music-toggle');
 
-  async function startMusic() {
+  let fadeTimer = 0;
+
+  function startMusic() {
     if (!audio) return;
-    try {
-      audio.volume = 0;
-      await audio.play();
-      if (toggleBtn) toggleBtn.textContent = "♪";
-      // Fade-in volume pelan ke 0.45
-      let v = 0;
-      const fade = setInterval(() => {
-        v = Math.min(0.45, v + 0.05);
-        audio.volume = v;
-        if (v >= 0.45) clearInterval(fade);
-      }, 120);
-    } catch (err) {
-      console.warn("Audio blocked until user gesture:", err);
+    clearInterval(fadeTimer);
+    audio.muted = false;
+    audio.volume = 0.08;
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise
+        .then(() => {
+          if (toggleBtn) toggleBtn.textContent = "♪";
+          let v = 0.08;
+          fadeTimer = window.setInterval(() => {
+            v = Math.min(0.45, v + 0.05);
+            audio.volume = v;
+            if (v >= 0.45) clearInterval(fadeTimer);
+          }, 120);
+        })
+        .catch((err) => {
+          audio.volume = 0.45;
+          if (toggleBtn) toggleBtn.textContent = "✕";
+          console.warn("Audio blocked until user gesture:", err);
+        });
     }
   }
 
   if (toggleBtn && audio) {
     toggleBtn.addEventListener("click", () => {
+      clearInterval(fadeTimer);
+      audio.muted = false;
       if (audio.paused) {
-        audio.play();
+        audio.volume = 0.45;
+        audio.play().catch((err) => console.warn("Audio play failed:", err));
         toggleBtn.textContent = "♪";
       } else {
         audio.pause();
